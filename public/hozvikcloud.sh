@@ -3,7 +3,7 @@
 # For Pterodactyl Panel (github.com/pterodactyl/panel) + Wings (github.com/pterodactyl/wings)
 # HozvikCloud — by Pawan Kumar (Its2Pawan) — https://www.its2pawan.online
 set -u
-VERSION="2.1.1"
+VERSION="2.2.0"
 
 # ---------- Config (override via /etc/hozvikcloud.conf or env) ----------
 PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
@@ -63,17 +63,17 @@ backup_wings(){
   prune "${DRIVE_FOLDER}/node1/$NODE_NAME"
 }
 prune(){ # purane backups rakho sirf KEEP
-  rclone lsf "${RCLONE_REMOTE}:$1" --files-only 2>/dev/null | sort | head -n "-$KEEP" | while read -r old; do
+  rclone lsf "${RCLONE_REMOTE}:$1" --files-only 2>/dev/null | sort | head -n "-$KEEP" | while read -r old </dev/tty; do
     [ -n "$old" ] && rclone deletefile "${RCLONE_REMOTE}:$1/$old" && say "${D}Pruned old: $old${N}"; done
 }
 restore_one(){ # $1 = drive path label, $2 = extract note
   need_root; install_rclone || return 1
   say "${C}Available backups in $1:${N}"
   rclone lsf "${RCLONE_REMOTE}:$1" --files-only | sort
-  printf "File name to restore (blank = latest): "; read -r pick
+  printf "File name to restore (blank = latest): "; read -r pick </dev/tty
   [ -z "$pick" ] && pick=$(rclone lsf "${RCLONE_REMOTE}:$1" --files-only | sort | tail -1)
   [ -n "$pick" ] || { say "${R}No backup found${N}"; return 1; }
-  printf "${Y}Restore %s ? This overwrites current files. Type YES: ${N}" "$pick"; read -r ok
+  printf "${Y}Restore %s ? This overwrites current files. Type YES: ${N}" "$pick"; read -r ok </dev/tty
   [ "$ok" = "YES" ] || { say "Cancelled."; return 0; }
   rclone copy "${RCLONE_REMOTE}:$1/$pick" "$WORK/" --progress
   tar -xzf "$WORK/$pick" -C /
@@ -91,7 +91,7 @@ rclone_config(){
   say "${C}Google Drive setup: remote name rakho '${RCLONE_REMOTE}'${N}"
   say "Headless VPS par: apne PC par 'rclone authorize drive' chalao, token yahan paste karo."
   rclone config
-  printf "Drive folder [%s]: " "$DRIVE_FOLDER"; read -r v; [ -n "$v" ] && DRIVE_FOLDER="$v"
+  printf "Drive folder [%s]: " "$DRIVE_FOLDER"; read -r v </dev/tty; [ -n "$v" ] && DRIVE_FOLDER="$v"
   cat > "$CONF" <<EOF
 RCLONE_REMOTE="$RCLONE_REMOTE"
 DRIVE_FOLDER="$DRIVE_FOLDER"
@@ -106,7 +106,7 @@ EOF
   say "${G}Saved $CONF — layout: ${RCLONE_REMOTE}:${DRIVE_FOLDER}/Panel + /node1/$NODE_NAME${N}"
 }
 remove_all(){
-  printf "${R}Remove auto-backup cron + rclone config from THIS VPS? Type YES: ${N}"; read -r ok
+  printf "${R}Remove auto-backup cron + rclone config from THIS VPS? Type YES: ${N}"; read -r ok </dev/tty
   [ "$ok" = "YES" ] || { say "Cancelled."; return 0; }
   crontab -l 2>/dev/null | grep -v hozvikcloud | crontab -
   rm -f /usr/local/bin/hozvikcloud "$CONF"
@@ -137,7 +137,7 @@ jobs_status(){ say "${C}Background jobs:${N}"; for f in "$PID_DIR"/*.pid; do [ -
   local n=$(basename "$f" .pid) pid=$(cat "$f"); kill -0 "$pid" 2>/dev/null && say "  🩸 $n RUNNING pid=$pid" || say "  ✓ $n done"; done
   say "${D}Logs: tail -f $LOG_DIR/*.log${N}"; }
 ask(){ # $1 prompt $2 default -> REPLY
-  printf "${P}%s [%s]: ${N}" "$1" "$2"; read -r v; REPLY="${v:-$2}"; }
+  printf "${P}%s [%s]: ${N}" "$1" "$2"; read -r v </dev/tty; REPLY="${v:-$2}"; }
 setup_inputs(){ # saare inputs CLI se lo
   ask "Panel dir" "$PANEL_DIR"; PANEL_DIR="$REPLY"
   ask "Wings config dir" "$WINGS_DIR"; WINGS_DIR="$REPLY"
@@ -157,7 +157,7 @@ doctor(){ say "${C}🩸 HOZVIKCLOUD Doctor${N}"
   drive_ok && say "  ✓ Google Drive connected (${RCLONE_REMOTE}:)" || say "  ✗ Drive connect nahi — menu 5 chalao"
   systemctl is-active --quiet wings 2>/dev/null && say "  ✓ Wings service running" || say "  • Wings service check nahi hua"
   say "  Disk free: $(df -h /|awk 'NR==2{print $4}')  RAM: $(free -h 2>/dev/null|awk 'NR==2{print $7" free / "$2}')"; }
-show_logs(){ ls -t /var/log/hozvikcloud/*.log 2>/dev/null | head -5 | while read -r f; do say "${C}== $f ==${N}"; tail -20 "$f"; done; }
+show_logs(){ ls -t /var/log/hozvikcloud/*.log 2>/dev/null | head -5 | while read -r f </dev/tty; do say "${C}== $f ==${N}"; tail -20 "$f"; done; }
 show_config(){ say "panel=$PANEL_DIR wings=$WINGS_DIR data=$WINGS_DATA drive=${RCLONE_REMOTE}:${DRIVE_FOLDER} node=$NODE_NAME auto=${AUTO_HOURS}h keep=$KEEP version=$VERSION"; }
 
 
@@ -213,7 +213,7 @@ banner(){
 # ---------- Single-file self install ----------
 if [ "${1:-}" = "--install-self" ]; then
   [ "$(id -u)" = 0 ] || { echo "Run as root: sudo bash $0 --install-self"; exit 1; }
-  cp "$(readlink -f "$0")" /usr/local/bin/hozvikcloud && chmod +x /usr/local/bin/hozvikcloud
+  [ -f "$0" ] && cp "$(readlink -f "$0")" /usr/local/bin/hozvikcloud || curl -fsSL -o /usr/local/bin/hozvikcloud https://hozvikcloud.vercel.app/hozvikcloud.sh && chmod +x /usr/local/bin/hozvikcloud
   echo "HOZVIKCLOUD installed — run: hozvikcloud"; exit 0
 fi
 
@@ -250,10 +250,10 @@ esac
 ptero_animation
 while true; do
   banner
-  printf "${P}[HOZVIKCLOUD]${N}-[SELECT 0-12]\n> "; read -r choice
+  printf "${P}[HOZVIKCLOUD]${N}-[SELECT 0-12]\n> "; read -r choice </dev/tty
   case "$choice" in
-    1) printf "1=Backup  2=Restore: "; read -r a; [ "$a" = 2 ] && restore_one "$DRIVE_FOLDER/Panel" "Panel files + panel-db.sql restored. Import DB, then: cd $PANEL_DIR && php artisan migrate --force" || backup_panel ;;
-    2) printf "1=Backup  2=Restore: "; read -r a; [ "$a" = 2 ] && restore_one "$DRIVE_FOLDER/node1/$NODE_NAME" "Wings config restored. Restart: systemctl restart wings" || backup_wings ;;
+    1) printf "1=Backup  2=Restore: "; read -r a </dev/tty; [ "$a" = 2 ] && restore_one "$DRIVE_FOLDER/Panel" "Panel files + panel-db.sql restored. Import DB, then: cd $PANEL_DIR && php artisan migrate --force" || backup_panel ;;
+    2) printf "1=Backup  2=Restore: "; read -r a </dev/tty; [ "$a" = 2 ] && restore_one "$DRIVE_FOLDER/node1/$NODE_NAME" "Wings config restored. Restart: systemctl restart wings" || backup_wings ;;
     3) run_bg both bash "$0" --both ;;
     4) run_bg auto-backup bash -c "AUTO_HOURS=$AUTO_HOURS bash $0 --both"; auto_backup_cron ;;
     5) rclone_config ;;
@@ -267,5 +267,5 @@ while true; do
     0) printf '\033[0m'; say "${G}Bye. Stay backed up.${N}"; exit 0 ;;
     *) say "${R}Invalid option${N}" ;;
   esac
-  printf "\nPress Enter to continue..."; read -r _
+  printf "\nPress Enter to continue..."; read -r _ </dev/tty
 done
