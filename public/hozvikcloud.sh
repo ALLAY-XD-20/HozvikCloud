@@ -3,7 +3,7 @@
 # For Pterodactyl Panel (github.com/pterodactyl/panel) + Wings (github.com/pterodactyl/wings)
 # HozvikCloud — by Pawan Kumar (Its2Pawan) — https://www.its2pawan.online
 set -u
-VERSION="2.1.0"
+VERSION="2.1.1"
 
 # ---------- Config (override via /etc/hozvikcloud.conf or env) ----------
 PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
@@ -20,7 +20,7 @@ WORK="/tmp/hozvikcloud"; mkdir -p "$WORK"
 TS="$(date +%Y%m%d-%H%M%S)"
 
 # ---------- Colours ----------
-C='[1;31m'; P='[1;91m'; G='[1;32m'; Y='[1;33m'; R='[1;31m'; D='[2;31m'; N='[0m'; BG='[47m'; BLOOD='[1;91m'
+C='[1;31m'; P='[1;91m'; G='[1;32m'; Y='[1;33m'; R='[1;31m'; D='[2;31m'; N='[0m'; BG=''; BLOOD='[1;91m'
 say(){ printf "%b\n" "$*"; }
 need_root(){ [ "$(id -u)" = 0 ] || { say "${R}Run as root: sudo bash $0${N}"; exit 1; }; }
 have(){ command -v "$1" >/dev/null 2>&1; }
@@ -177,7 +177,7 @@ ptero_animation(){ # 🦖 pterodactyl udta hua intro
 }
 
 banner(){
-  clear; printf '[47m[2J[H'
+  clear; printf '[2J[H'
   say "${BLOOD}██╗  ██╗  ██████╗  ███████╗ ██╗   ██╗ ██╗ ██╗  ██╗${N}"
   say "${BLOOD}██║  ██║ ██╔═══██╗ ╚══███╔╝ ██║   ██║ ██║ ██║ ██╔╝${N}"
   say "${BLOOD}███████║ ██║   ██║   ███╔╝  ██║   ██║ ██║ █████╔╝ ${N}"
