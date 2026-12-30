@@ -3,7 +3,7 @@
 # For Pterodactyl Panel (github.com/pterodactyl/panel) + Wings (github.com/pterodactyl/wings)
 # HozvikCloud — by Pawan Kumar (Its2Pawan) — https://www.its2pawan.online
 set -u
-VERSION="1.1.0"
+VERSION="2.0.0"
 
 # ---------- Config (override via /etc/hozvikcloud.conf or env) ----------
 PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
@@ -161,37 +161,36 @@ show_logs(){ ls -t /var/log/hozvikcloud/*.log 2>/dev/null | head -5 | while read
 show_config(){ say "panel=$PANEL_DIR wings=$WINGS_DIR data=$WINGS_DATA drive=${RCLONE_REMOTE}:${DRIVE_FOLDER} node=$NODE_NAME auto=${AUTO_HOURS}h keep=$KEEP version=$VERSION"; }
 
 banner(){
-  clear; printf '\033[47m\033[2J\033[H'
-  say "${P}  H   H  OOO  ZZZZZ V   V III K  K   CCCC L     OOO  U   U DDDD ${N}"
-  say "${P}  H   H O   O    Z  V   V  I  K K   C     L    O   O U   U D   D${N}"
-  say "${P}  HHHHH O   O   Z   V   V  I  KK    C     L    O   O U   U D   D${N}"
-  say "${P}  H   H O   O  Z     V V   I  K K   C     L    O   O U   U D   D${N}"
-  say "${P}  H   H  OOO  ZZZZZ   V   III K  K   CCCC LLLLL  OOO   UUU  DDDD ${N}"
-  say "${C}╔══════════════════════════════════════════════════════════════╗${N}"
-  say "${C}║${P}   ██████╗ ████████╗███████╗██████╗  ██████╗                  ${C}║${N}"
-  say "${C}║${P}   ██╔══██╗╚══██╔══╝██╔════╝██╔══██╗██╔═══██╗  MIGRATE        ${C}║${N}"
-  say "${C}║${P}   ██████╔╝   ██║   █████╗  ██████╔╝██║   ██║                 ${C}║${N}"
-  say "${C}║${P}   ██╔═══╝    ██║   ██╔══╝  ██╔══██╗██║   ██║                 ${C}║${N}"
-  say "${C}║${P}   ██║        ██║   ███████╗██║  ██║╚██████╔╝                 ${C}║${N}"
-  say "${C}║${D}        ZERO-SFTP GOOGLE DRIVE BACKUP & VPS MIGRATION        ${C}║${N}"
-  say "${C}╠══════════════════════════════════════════════════════════════╣${N}"
-  printf "${C}║${N} ● Panel  ● Wings  ● %s:  Auto:%sh  %s  Free: %s ${C}║${N}\n" "$RCLONE_REMOTE" "$AUTO_HOURS" "$(hostname -I|awk '{print $1}')" "$(df -h /|awk 'NR==2{print $4}')"
-  say "${C}║${D} Panel: ${RCLONE_REMOTE}:${DRIVE_FOLDER}/Panel${N}"
-  say "${C}║${D} Wings: ${RCLONE_REMOTE}:${DRIVE_FOLDER}/node1/$NODE_NAME${N}"
-  say "${C}╠══════════════════════════════════════════════════════════════╣${N}"
-  say "${C}║${N} ◆ PTERODACTYL BACKUP & MIGRATION HUB        [ HOZVIKCLOUD ]   ${C}║${N}"
-  say "${C}║${N} [1] Panel Only          [2] Wings / Node Only              ${C}║${N}"
-  say "${C}║${D}     Check Backup/Restore    Check Backup/Restore Wings     ${C}║${N}"
-  say "${C}║${N} [3] Both (2 Files)      [4] Auto Backup (${AUTO_HOURS}h Cron)          ${C}║${N}"
-  say "${C}║${D}     Backup Both Separate    Default ${AUTO_HOURS}h + Instant Test Run   ${C}║${N}"
-  say "${C}║${N} [5] Rclone & Folder     [6] Remove Backup / Rclone         ${C}║${N}"
-  say "${C}║${D}     Google Drive Config     Stop Backup & Clean This VPS   ${C}║${N}"
-  say "${C}║${N} [7] Backup Status       [8] Install Panel                  ${C}║${N}"
-  say "${C}║${N} [9] Install Wings       [10] Install Both Panel+Wings      ${C}║${N}"
-  say "${C}║${N} [0] Exit Hub                                               ${C}║${N}"
-  say "${C}║${N} [11] Background Jobs    [12] Setup Inputs (all)            ${C}║${N}"
-  say "${C}║${D}     🩸 blood look • white background • jobs background me  ${C}║${N}"
-  say "${C}╚══════════════════════════════════════════════════════════════╝${N}"
+  clear; printf '[47m[2J[H'
+  say "${BLOOD}██╗  ██╗  ██████╗  ███████╗ ██╗   ██╗ ██╗ ██╗  ██╗${N}"
+  say "${BLOOD}██║  ██║ ██╔═══██╗ ╚══███╔╝ ██║   ██║ ██║ ██║ ██╔╝${N}"
+  say "${BLOOD}███████║ ██║   ██║   ███╔╝  ██║   ██║ ██║ █████╔╝ ${N}"
+  say "${BLOOD}██╔══██║ ██║   ██║  ███╔╝   ╚██╗ ██╔╝ ██║ ██╔═██╗ ${N}"
+  say "${BLOOD}██║  ██║ ╚██████╔╝ ███████╗  ╚████╔╝  ██║ ██║  ██╗${N}"
+  say "${BLOOD}╚═╝  ╚═╝  ╚═════╝  ╚══════╝   ╚═══╝   ╚═╝ ╚═╝  ╚═╝${N}"
+  say "${R} ██████╗ ██╗       ██████╗  ██╗   ██╗ ██████╗ ${N}"
+  say "${R}██╔════╝ ██║      ██╔═══██╗ ██║   ██║ ██╔══██╗${N}"
+  say "${R}██║      ██║      ██║   ██║ ██║   ██║ ██║  ██║${N}"
+  say "${R}██║      ██║      ██║   ██║ ██║   ██║ ██║  ██║${N}"
+  say "${R}╚██████╗ ███████╗ ╚██████╔╝ ╚██████╔╝ ██████╔╝${N}"
+  say "${R} ╚═════╝ ╚══════╝  ╚═════╝   ╚═════╝  ╚═════╝ ${N}"
+  say "${D}  PTERODACTYL PANEL + WINGS  •  GOOGLE DRIVE BACKUP  •  v$VERSION${N}"
+  say "${C}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${N}"
+  printf "${C}  ● Panel  ● Wings  ● %s:  Auto:%sh  %s  Free: %s${N}
+" "$RCLONE_REMOTE" "$AUTO_HOURS" "$(hostname -I|awk '{print $1}')" "$(df -h /|awk 'NR==2{print $4}')"
+  say "${D}  Panel: ${RCLONE_REMOTE}:${DRIVE_FOLDER}/Panel${N}"
+  say "${D}  Wings: ${RCLONE_REMOTE}:${DRIVE_FOLDER}/node1/$NODE_NAME${N}"
+  say "${C}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${N}"
+  say "${R}  BACKUP${N}"
+  say "${C}   [1] Panel Only        [2] Wings / Node Only${N}"
+  say "${C}   [3] Both (2 Files)    [4] Auto Backup (${AUTO_HOURS}h Cron)${N}"
+  say "${C}   [5] Google Drive      [7] Backup Status${N}"
+  say "${R}  INSTALL${N}"
+  say "${C}   [8] Install Panel     [9] Install Wings${N}"
+  say "${C}  [10] Install Both     [11] Background Jobs${N}"
+  say "${C}  [12] Setup Inputs      [6] Remove Backup${N}"
+  say "${C}   [0] Exit${N}"
+  say "${C}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${N}"
 }
 
 
