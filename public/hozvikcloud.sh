@@ -3,7 +3,7 @@
 # For Pterodactyl Panel (github.com/pterodactyl/panel) + Wings (github.com/pterodactyl/wings)
 # HozvikCloud — by Pawan Kumar (Its2Pawan) — https://www.its2pawan.online
 set -u
-VERSION="2.0.0"
+VERSION="2.1.0"
 
 # ---------- Config (override via /etc/hozvikcloud.conf or env) ----------
 PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
@@ -20,7 +20,7 @@ WORK="/tmp/hozvikcloud"; mkdir -p "$WORK"
 TS="$(date +%Y%m%d-%H%M%S)"
 
 # ---------- Colours ----------
-C='[47;1;31m'; P='[47;1;91m'; G='[47;1;32m'; Y='[47;1;33m'; R='[47;1;31m'; D='[47;2;31m'; N='[0m'; BG='[47m'; BLOOD='[47;1;91m'
+C='[1;31m'; P='[1;91m'; G='[1;32m'; Y='[1;33m'; R='[1;31m'; D='[2;31m'; N='[0m'; BG='[47m'; BLOOD='[1;91m'
 say(){ printf "%b\n" "$*"; }
 need_root(){ [ "$(id -u)" = 0 ] || { say "${R}Run as root: sudo bash $0${N}"; exit 1; }; }
 have(){ command -v "$1" >/dev/null 2>&1; }
@@ -160,6 +160,22 @@ doctor(){ say "${C}🩸 HOZVIKCLOUD Doctor${N}"
 show_logs(){ ls -t /var/log/hozvikcloud/*.log 2>/dev/null | head -5 | while read -r f; do say "${C}== $f ==${N}"; tail -20 "$f"; done; }
 show_config(){ say "panel=$PANEL_DIR wings=$WINGS_DIR data=$WINGS_DATA drive=${RCLONE_REMOTE}:${DRIVE_FOLDER} node=$NODE_NAME auto=${AUTO_HOURS}h keep=$KEEP version=$VERSION"; }
 
+
+ptero_animation(){ # 🦖 pterodactyl udta hua intro
+  [ -t 1 ] || return 0
+  local frames=(
+"        __\n   \\   /  \\   /\n    \\_/    \\_/\n      \\  🩸  /\n       \\____/"
+"        __\n  \\    /  \\    /\n   \\__/    \\__/\n      \\  🩸  /\n       \\____/"
+"        __\n \\     /  \\     /\n  \\___/    \\___/\n      \\  🩸  /\n       \\____/"
+"        __\n   \\   /  \\   /\n    \\_/    \\_/\n      \\  🩸  /\n       \\____/")
+  local i bar=""
+  for i in 1 2 3 4 5 6 7 8; do
+    clear; printf "${BLOOD}%b${N}\n" "${frames[$((i%4))]}"
+    bar="${bar}█"; printf "${R}  HOZVIKCLOUD loading [%-8s]${N}\n" "$bar"; sleep 0.18
+  done
+  clear
+}
+
 banner(){
   clear; printf '[47m[2J[H'
   say "${BLOOD}██╗  ██╗  ██████╗  ███████╗ ██╗   ██╗ ██╗ ██╗  ██╗${N}"
@@ -216,7 +232,7 @@ case "${1:-}" in
   --version|-v) say "hozvikcloud $VERSION"; exit 0 ;;
   --help|-h) say "HOZVIKCLOUD CLI v$VERSION — Pterodactyl Panel + Wings hub"
   say "Usage: hozvikcloud [command]"
-  say "  (no command)        menu kholo (white bg, blood look)"
+  say "  (no command)        menu kholo (blood look)"
   say "  --panel             Panel backup Google Drive par"
   say "  --wings             Wings backup Google Drive par"
   say "  --both              dono backup (2 files)"
@@ -231,6 +247,7 @@ case "${1:-}" in
   say "  --version           version dekho"; exit 0 ;;
 esac
 
+ptero_animation
 while true; do
   banner
   printf "${P}[HOZVIKCLOUD]${N}-[SELECT 0-12]\n> "; read -r choice
