@@ -3,7 +3,7 @@
 # For Pterodactyl Panel (github.com/pterodactyl/panel) + Wings (github.com/pterodactyl/wings)
 # HozvikCloud — by Pawan Kumar (Its2Pawan) — https://www.its2pawan.online
 set -u
-VERSION="2.2.0"
+VERSION="3.0.0"
 
 # ---------- Config (override via /etc/hozvikcloud.conf or env) ----------
 PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
@@ -21,6 +21,7 @@ TS="$(date +%Y%m%d-%H%M%S)"
 
 # ---------- Colours ----------
 C='[1;31m'; P='[1;91m'; G='[1;32m'; Y='[1;33m'; R='[1;31m'; D='[2;31m'; N='[0m'; BG=''; BLOOD='[1;91m'
+read_tty(){ if (exec 3</dev/tty) 2>/dev/null; then read -r "$1" </dev/tty; else read -r "$1"; fi; }
 say(){ printf "%b\n" "$*"; }
 need_root(){ [ "$(id -u)" = 0 ] || { say "${R}Run as root: sudo bash $0${N}"; exit 1; }; }
 have(){ command -v "$1" >/dev/null 2>&1; }
@@ -63,17 +64,17 @@ backup_wings(){
   prune "${DRIVE_FOLDER}/node1/$NODE_NAME"
 }
 prune(){ # purane backups rakho sirf KEEP
-  rclone lsf "${RCLONE_REMOTE}:$1" --files-only 2>/dev/null | sort | head -n "-$KEEP" | while read -r old </dev/tty; do
+  rclone lsf "${RCLONE_REMOTE}:$1" --files-only 2>/dev/null | sort | head -n "-$KEEP" | while read_tty old; do
     [ -n "$old" ] && rclone deletefile "${RCLONE_REMOTE}:$1/$old" && say "${D}Pruned old: $old${N}"; done
 }
 restore_one(){ # $1 = drive path label, $2 = extract note
   need_root; install_rclone || return 1
   say "${C}Available backups in $1:${N}"
   rclone lsf "${RCLONE_REMOTE}:$1" --files-only | sort
-  printf "File name to restore (blank = latest): "; read -r pick </dev/tty
+  printf "File name to restore (blank = latest): "; read_tty pick
   [ -z "$pick" ] && pick=$(rclone lsf "${RCLONE_REMOTE}:$1" --files-only | sort | tail -1)
   [ -n "$pick" ] || { say "${R}No backup found${N}"; return 1; }
-  printf "${Y}Restore %s ? This overwrites current files. Type YES: ${N}" "$pick"; read -r ok </dev/tty
+  printf "${Y}Restore %s ? This overwrites current files. Type YES: ${N}" "$pick"; read_tty ok
   [ "$ok" = "YES" ] || { say "Cancelled."; return 0; }
   rclone copy "${RCLONE_REMOTE}:$1/$pick" "$WORK/" --progress
   tar -xzf "$WORK/$pick" -C /
@@ -91,7 +92,7 @@ rclone_config(){
   say "${C}Google Drive setup: remote name rakho '${RCLONE_REMOTE}'${N}"
   say "Headless VPS par: apne PC par 'rclone authorize drive' chalao, token yahan paste karo."
   rclone config
-  printf "Drive folder [%s]: " "$DRIVE_FOLDER"; read -r v </dev/tty; [ -n "$v" ] && DRIVE_FOLDER="$v"
+  printf "Drive folder [%s]: " "$DRIVE_FOLDER"; read_tty v; [ -n "$v" ] && DRIVE_FOLDER="$v"
   cat > "$CONF" <<EOF
 RCLONE_REMOTE="$RCLONE_REMOTE"
 DRIVE_FOLDER="$DRIVE_FOLDER"
@@ -106,7 +107,7 @@ EOF
   say "${G}Saved $CONF — layout: ${RCLONE_REMOTE}:${DRIVE_FOLDER}/Panel + /node1/$NODE_NAME${N}"
 }
 remove_all(){
-  printf "${R}Remove auto-backup cron + rclone config from THIS VPS? Type YES: ${N}"; read -r ok </dev/tty
+  printf "${R}Remove auto-backup cron + rclone config from THIS VPS? Type YES: ${N}"; read_tty ok
   [ "$ok" = "YES" ] || { say "Cancelled."; return 0; }
   crontab -l 2>/dev/null | grep -v hozvikcloud | crontab -
   rm -f /usr/local/bin/hozvikcloud "$CONF"
@@ -137,7 +138,7 @@ jobs_status(){ say "${C}Background jobs:${N}"; for f in "$PID_DIR"/*.pid; do [ -
   local n=$(basename "$f" .pid) pid=$(cat "$f"); kill -0 "$pid" 2>/dev/null && say "  🩸 $n RUNNING pid=$pid" || say "  ✓ $n done"; done
   say "${D}Logs: tail -f $LOG_DIR/*.log${N}"; }
 ask(){ # $1 prompt $2 default -> REPLY
-  printf "${P}%s [%s]: ${N}" "$1" "$2"; read -r v </dev/tty; REPLY="${v:-$2}"; }
+  printf "${P}%s [%s]: ${N}" "$1" "$2"; read_tty v; REPLY="${v:-$2}"; }
 setup_inputs(){ # saare inputs CLI se lo
   ask "Panel dir" "$PANEL_DIR"; PANEL_DIR="$REPLY"
   ask "Wings config dir" "$WINGS_DIR"; WINGS_DIR="$REPLY"
@@ -157,7 +158,7 @@ doctor(){ say "${C}🩸 HOZVIKCLOUD Doctor${N}"
   drive_ok && say "  ✓ Google Drive connected (${RCLONE_REMOTE}:)" || say "  ✗ Drive connect nahi — menu 5 chalao"
   systemctl is-active --quiet wings 2>/dev/null && say "  ✓ Wings service running" || say "  • Wings service check nahi hua"
   say "  Disk free: $(df -h /|awk 'NR==2{print $4}')  RAM: $(free -h 2>/dev/null|awk 'NR==2{print $7" free / "$2}')"; }
-show_logs(){ ls -t /var/log/hozvikcloud/*.log 2>/dev/null | head -5 | while read -r f </dev/tty; do say "${C}== $f ==${N}"; tail -20 "$f"; done; }
+show_logs(){ ls -t /var/log/hozvikcloud/*.log 2>/dev/null | head -5 | while read_tty f; do say "${C}== $f ==${N}"; tail -20 "$f"; done; }
 show_config(){ say "panel=$PANEL_DIR wings=$WINGS_DIR data=$WINGS_DATA drive=${RCLONE_REMOTE}:${DRIVE_FOLDER} node=$NODE_NAME auto=${AUTO_HOURS}h keep=$KEEP version=$VERSION"; }
 
 
@@ -177,36 +178,53 @@ ptero_animation(){ # 🦖 pterodactyl udta hua intro
 }
 
 banner(){
-  clear; printf '[2J[H'
-  say "${BLOOD}██╗  ██╗  ██████╗  ███████╗ ██╗   ██╗ ██╗ ██╗  ██╗${N}"
-  say "${BLOOD}██║  ██║ ██╔═══██╗ ╚══███╔╝ ██║   ██║ ██║ ██║ ██╔╝${N}"
-  say "${BLOOD}███████║ ██║   ██║   ███╔╝  ██║   ██║ ██║ █████╔╝ ${N}"
-  say "${BLOOD}██╔══██║ ██║   ██║  ███╔╝   ╚██╗ ██╔╝ ██║ ██╔═██╗ ${N}"
-  say "${BLOOD}██║  ██║ ╚██████╔╝ ███████╗  ╚████╔╝  ██║ ██║  ██╗${N}"
-  say "${BLOOD}╚═╝  ╚═╝  ╚═════╝  ╚══════╝   ╚═══╝   ╚═╝ ╚═╝  ╚═╝${N}"
-  say "${R} ██████╗ ██╗       ██████╗  ██╗   ██╗ ██████╗ ${N}"
-  say "${R}██╔════╝ ██║      ██╔═══██╗ ██║   ██║ ██╔══██╗${N}"
-  say "${R}██║      ██║      ██║   ██║ ██║   ██║ ██║  ██║${N}"
-  say "${R}██║      ██║      ██║   ██║ ██║   ██║ ██║  ██║${N}"
-  say "${R}╚██████╗ ███████╗ ╚██████╔╝ ╚██████╔╝ ██████╔╝${N}"
-  say "${R} ╚═════╝ ╚══════╝  ╚═════╝   ╚═════╝  ╚═════╝ ${N}"
-  say "${D}  PTERODACTYL PANEL + WINGS  •  GOOGLE DRIVE BACKUP  •  v$VERSION${N}"
-  say "${C}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${N}"
-  printf "${C}  ● Panel  ● Wings  ● %s:  Auto:%sh  %s  Free: %s${N}
-" "$RCLONE_REMOTE" "$AUTO_HOURS" "$(hostname -I|awk '{print $1}')" "$(df -h /|awk 'NR==2{print $4}')"
-  say "${D}  Panel: ${RCLONE_REMOTE}:${DRIVE_FOLDER}/Panel${N}"
-  say "${D}  Wings: ${RCLONE_REMOTE}:${DRIVE_FOLDER}/node1/$NODE_NAME${N}"
-  say "${C}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${N}"
-  say "${R}  BACKUP${N}"
-  say "${C}   [1] Panel Only        [2] Wings / Node Only${N}"
-  say "${C}   [3] Both (2 Files)    [4] Auto Backup (${AUTO_HOURS}h Cron)${N}"
-  say "${C}   [5] Google Drive      [7] Backup Status${N}"
-  say "${R}  INSTALL${N}"
-  say "${C}   [8] Install Panel     [9] Install Wings${N}"
-  say "${C}  [10] Install Both     [11] Background Jobs${N}"
-  say "${C}  [12] Setup Inputs      [6] Remove Backup${N}"
-  say "${C}   [0] Exit${N}"
-  say "${C}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${N}"
+  clear
+  printf '[38;2;255;45;85m  ██╗  ██╗ ██████╗ ███████╗██╗   ██╗██╗██╗  ██╗[0m
+'
+  printf '[38;2;255;80;80m  ██║  ██║██╔═══██╗╚══███╔╝██║   ██║██║██║ ██╔╝[0m
+'
+  printf '[38;2;255;110;70m  ███████║██║   ██║  ███╔╝ ██║   ██║██║█████╔╝ [0m
+'
+  printf '[38;2;255;140;60m  ██╔══██║██║   ██║ ███╔╝  ╚██╗ ██╔╝██║██╔═██╗ [0m
+'
+  printf '[38;2;255;170;50m  ██║  ██║╚██████╔╝███████╗ ╚████╔╝ ██║██║  ██╗[0m
+'
+  printf '[38;2;0;200;255m   ██████╗██╗      ██████╗ ██╗   ██╗██████╗  [0m
+'
+  printf '[38;2;0;170;255m  ██╔════╝██║     ██╔═══██╗██║   ██║██╔══██╗ [0m
+'
+  printf '[38;2;80;140;255m  ██║     ██║     ██║   ██║██║   ██║██║  ██║ [0m
+'
+  printf '[38;2;140;110;255m  ╚██████╗███████╗╚██████╔╝╚██████╔╝██████╔╝ [0m
+'
+  printf '[2m  Pterodactyl Panel + Wings • Drive Backup • v%s[0m
+' "$VERSION"
+  printf '[38;2;0;200;255m  ╭──────────────────────────────────────────────────╮[0m
+'
+  printf '  │ [32m●[0m Panel   [32m●[0m Wings   [36m%s:[0m Auto %sh   Free %s │
+' "$RCLONE_REMOTE" "$AUTO_HOURS" "$(df -h /|awk 'NR==2{print $4}')"
+  printf '[38;2;0;200;255m  ├──────────────────────────────────────────────────┤[0m
+'
+  printf '  │  [1;31mBACKUP[0m                                          │
+'
+  printf '  │   [1] Panel Only       [2] Wings / Node Only     │
+'
+  printf '  │   [3] Both (2 Files)   [4] Auto Backup (%sh)      │
+' "$AUTO_HOURS"
+  printf '  │   [5] Google Drive     [7] Backup Status         │
+'
+  printf '  │  [1;36mINSTALL[0m                                         │
+'
+  printf '  │   [8] Install Panel    [9] Install Wings         │
+'
+  printf '  │  [10] Install Both    [11] Background Jobs       │
+'
+  printf '  │  [12] Setup Inputs     [6] Remove Backup         │
+'
+  printf '  │   [0] Exit                                       │
+'
+  printf '[38;2;0;200;255m  ╰──────────────────────────────────────────────────╯[0m
+'
 }
 
 
@@ -250,10 +268,10 @@ esac
 ptero_animation
 while true; do
   banner
-  printf "${P}[HOZVIKCLOUD]${N}-[SELECT 0-12]\n> "; read -r choice </dev/tty
+  printf "${P}[HOZVIKCLOUD]${N}-[SELECT 0-12]\n> "; read_tty choice
   case "$choice" in
-    1) printf "1=Backup  2=Restore: "; read -r a </dev/tty; [ "$a" = 2 ] && restore_one "$DRIVE_FOLDER/Panel" "Panel files + panel-db.sql restored. Import DB, then: cd $PANEL_DIR && php artisan migrate --force" || backup_panel ;;
-    2) printf "1=Backup  2=Restore: "; read -r a </dev/tty; [ "$a" = 2 ] && restore_one "$DRIVE_FOLDER/node1/$NODE_NAME" "Wings config restored. Restart: systemctl restart wings" || backup_wings ;;
+    1) printf "1=Backup  2=Restore: "; read_tty a; [ "$a" = 2 ] && restore_one "$DRIVE_FOLDER/Panel" "Panel files + panel-db.sql restored. Import DB, then: cd $PANEL_DIR && php artisan migrate --force" || backup_panel ;;
+    2) printf "1=Backup  2=Restore: "; read_tty a; [ "$a" = 2 ] && restore_one "$DRIVE_FOLDER/node1/$NODE_NAME" "Wings config restored. Restart: systemctl restart wings" || backup_wings ;;
     3) run_bg both bash "$0" --both ;;
     4) run_bg auto-backup bash -c "AUTO_HOURS=$AUTO_HOURS bash $0 --both"; auto_backup_cron ;;
     5) rclone_config ;;
@@ -267,5 +285,5 @@ while true; do
     0) printf '\033[0m'; say "${G}Bye. Stay backed up.${N}"; exit 0 ;;
     *) say "${R}Invalid option${N}" ;;
   esac
-  printf "\nPress Enter to continue..."; read -r _ </dev/tty
+  printf "\nPress Enter to continue..."; read_tty _
 done
