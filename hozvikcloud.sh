@@ -3,7 +3,7 @@
 # For Pterodactyl Panel (github.com/pterodactyl/panel) + Wings (github.com/pterodactyl/wings)
 # HozvikCloud — by Pawan Kumar (Its2Pawan) — https://www.its2pawan.online
 set -u
-VERSION="3.0.0"
+VERSION="3.0.1"
 
 # ---------- Config (override via /etc/hozvikcloud.conf or env) ----------
 PANEL_DIR="${PANEL_DIR:-/var/www/pterodactyl}"
@@ -91,7 +91,7 @@ rclone_config(){
   install_rclone || return 1
   say "${C}Google Drive setup: remote name rakho '${RCLONE_REMOTE}'${N}"
   say "Headless VPS par: apne PC par 'rclone authorize drive' chalao, token yahan paste karo."
-  rclone config
+  rclone config </dev/tty
   printf "Drive folder [%s]: " "$DRIVE_FOLDER"; read_tty v; [ -n "$v" ] && DRIVE_FOLDER="$v"
   cat > "$CONF" <<EOF
 RCLONE_REMOTE="$RCLONE_REMOTE"
@@ -123,9 +123,9 @@ status(){
 
 
 install_panel(){ need_root; say "${C}Installing Pterodactyl Panel via pterodactyl-installer.se ...${N}"
-  bash <(curl -s https://pterodactyl-installer.se) || bash <(curl -sSL https://pterodactyl-installer.se); }
+  bash <(curl -s https://pterodactyl-installer.se) </dev/tty || bash <(curl -sSL https://pterodactyl-installer.se) </dev/tty; }
 install_wings(){ need_root; say "${C}Installing Wings via pterodactyl-installer.se (choose Wings in menu)...${N}"
-  bash <(curl -s https://pterodactyl-installer.se) || bash <(curl -sSL https://pterodactyl-installer.se); }
+  bash <(curl -s https://pterodactyl-installer.se) </dev/tty || bash <(curl -sSL https://pterodactyl-installer.se) </dev/tty; }
 install_both(){ install_panel; install_wings; }
 
 
